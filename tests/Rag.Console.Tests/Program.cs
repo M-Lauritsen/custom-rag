@@ -8,6 +8,29 @@ try
 {
     Require(Command.Parse(["ask", "What", "time?"]).Value == "What time?", "question arguments");
     Require(Command.Parse(["ingest", "sample file.txt"]).Value == "sample file.txt", "file argument");
+    var tempRoot = Path.Combine(Path.GetTempPath(), $"custom-rag-tests-{Guid.NewGuid():N}");
+    try
+    {
+        var nestedFolder = Path.Combine(tempRoot, "nested");
+        var emptyFolder = Path.Combine(tempRoot, "empty");
+        Directory.CreateDirectory(nestedFolder);
+        Directory.CreateDirectory(emptyFolder);
+        var firstFile = Path.Combine(tempRoot, "a.txt");
+        var nestedFile = Path.Combine(nestedFolder, "z.md");
+        await File.WriteAllTextAsync(firstFile, "first");
+        await File.WriteAllTextAsync(nestedFile, "nested");
+
+        Require(InputFiles.Resolve(firstFile).SequenceEqual([firstFile]), "single-file input resolution");
+        Require(InputFiles.Resolve(tempRoot).SequenceEqual([firstFile, nestedFile]),
+            "recursive and deterministic folder input resolution");
+        Expect<UserError>(() => InputFiles.Resolve(emptyFolder));
+        Expect<UserError>(() => InputFiles.Resolve(Path.Combine(tempRoot, "missing")));
+    }
+    finally
+    {
+        if (Directory.Exists(tempRoot))
+            Directory.Delete(tempRoot, recursive: true);
+    }
     Expect<UserError>(() => Command.Parse([]));
     Expect<UserError>(() => Command.Parse(["ask", " "]));
     Expect<UserError>(() => Command.Parse(["ingest", "a", "b"]));

@@ -12,13 +12,32 @@ public sealed record Command(string Name, string Value)
     {
         if (args.Length < 2 || (args[0] != "ingest" && args[0] != "ask") ||
             (args[0] == "ingest" && args.Length != 2))
-            throw new UserError("Usage: ingest <file> | ask <question>");
+            throw new UserError("Usage: ingest <file-or-folder> | ask <question>");
         var value = args[0] == "ask" ? string.Join(" ", args.Skip(1)).Trim() : args[1].Trim();
         if (string.IsNullOrWhiteSpace(value) || value.Contains('\0'))
             throw new UserError("Input must not be empty or contain NUL.");
         if (args[0] == "ask" && Encoding.UTF8.GetByteCount(value) > 400)
             throw new UserError("Question exceeds 400 UTF-8 bytes.");
         return new Command(args[0], value);
+    }
+}
+
+public static class InputFiles
+{
+    public static IReadOnlyList<string> Resolve(string path)
+    {
+        var fullPath = Path.GetFullPath(path);
+        if (File.Exists(fullPath))
+            return [fullPath];
+        if (!Directory.Exists(fullPath))
+            throw new UserError("Input file or folder does not exist.");
+
+        var files = Directory.EnumerateFiles(fullPath, "*", SearchOption.AllDirectories)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        if (files.Length == 0)
+            throw new UserError("Input folder contains no files.");
+        return files;
     }
 }
 

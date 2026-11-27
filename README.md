@@ -137,7 +137,7 @@ Do not inspect or print `$env:RAG_POSTGRES_PASSWORD`. The application contract r
 dotnet build .\src\Rag.Console\Rag.Console.csproj
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 
-dotnet run --no-build --project .\src\Rag.Console\Rag.Console.csproj -- ingest .\samples\observatory.txt
+dotnet run --no-build --project .\src\Rag.Console\Rag.Console.csproj -- ingest .\samples
 if ($LASTEXITCODE -ne 0) { throw 'Ingestion failed.' }
 
 dotnet run --no-build --project .\src\Rag.Console\Rag.Console.csproj -- ask "When are the public telescope nights?"
@@ -148,7 +148,7 @@ The build also builds the referenced storage library. First ingestion creates th
 
 Expected observations:
 
-1. Ingestion prints `Ingested ... chunks from ...` with the absolute sample path.
+1. Ingestion scans the selected folder and its subfolders recursively, then prints `Ingested ... chunks from ...` for each file using its absolute path. Passing a single file still works.
 2. Asking prints `Answer:` followed by `Retrieved sources:`.
 3. Sources include the absolute file path, zero-based chunk ordinal, cosine similarity rounded to three decimal places, and actual chunk text.
 4. The sample says public telescope nights are **Thursdays, starting at 7 p.m.** Check the printed passage against the generated answer.
@@ -324,9 +324,9 @@ Previews and paths can contain private information; use only the sample or other
 
 ### Change a document, then ingest it again
 
-Edit your UTF-8 file and run the same `ingest` command. Its absolute path identifies the source, so repeat ingestion **replaces** that source instead of appending duplicate chunks. Check the row count and passage previews afterwards, then ask again.
+Edit a UTF-8 file and run `ingest` again with that file or its containing folder. Its absolute path identifies the source, so repeat ingestion **replaces** that source instead of appending duplicate chunks. Folder ingestion processes files sequentially and stops at the first unreadable or invalid file; files already completed remain stored. Check the row count and passage previews afterwards, then ask again.
 
-The source ID is the exact absolute path string; storage matches it as text, not by physical file identity. On Windows, using different casing for the same file can therefore create a second source ID and leave the old chunks in place. Other path aliases that refer to the same physical file can also be distinct. Always use the identical absolute path string—including spelling and casing—when re-ingesting a file and when filtering or otherwise inspecting its source records. Moving or renaming a file changes its source ID, and ingesting the new path does not remove the old path's stored chunks. There is no CLI delete command, directory watcher, automatic refresh, or deduplication by content hash or physical file. Keep stable paths for this exercise; removing obsolete sources needs a separately reviewed database maintenance operation.
+You can pass a folder to `ingest` to recursively ingest its files. Each file is stored as a separate source, identified by its exact absolute path string; storage matches it as text, not by physical file identity. Files must be readable UTF-8 text and each must be at most 1 MiB. On Windows, using different casing for the same file can therefore create a second source ID and leave the old chunks in place. Other path aliases that refer to the same physical file can also be distinct. Always use the identical absolute path string—including spelling and casing—when re-ingesting a file and when filtering or otherwise inspecting its source records. Moving or renaming a file changes its source ID, and ingesting the new path does not remove the old path's stored chunks. Removing a file from an ingested folder does not remove its stored chunks. There is no CLI delete command, directory watcher, automatic refresh, or deduplication by content hash or physical file. Keep stable paths for this exercise; removing obsolete sources needs a separately reviewed database maintenance operation.
 
 ### Restart without losing data
 

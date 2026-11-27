@@ -32,22 +32,28 @@ try
 
     if (command.Name == "ingest")
     {
-        var sourceId = Path.GetFullPath(command.Value);
-        var info = new FileInfo(sourceId);
-        if (!info.Exists)
-            throw new UserError("Input file does not exist.");
-        if (info.Length > 1024 * 1024)
-            throw new UserError("Input file exceeds the 1 MiB limit.");
-        var text = await File.ReadAllTextAsync(sourceId, new UTF8Encoding(false, true), cancellation.Token);
-        var pieces = TextChunks.Split(text);
-        var chunks = new List<RagChunk>();
-        foreach (var piece in pieces)
-            chunks.Add(new RagChunk(chunks.Count, piece,
-                await ollama.EmbedAsync(piece, isQuery: false, cancellation.Token)));
+        var sourceFiles = InputFiles.Resolve(command.Value);
+        var storeInitialized = false;
+        foreach (var sourceId in sourceFiles)
+        {
+            var info = new FileInfo(sourceId);
+            if (info.Length > 1024 * 1024)
+                throw new UserError($"Input file exceeds the 1 MiB limit: {sourceId}");
+            var text = await File.ReadAllTextAsync(sourceId, new UTF8Encoding(false, true), cancellation.Token);
+            var pieces = TextChunks.Split(text);
+            var chunks = new List<RagChunk>();
+            foreach (var piece in pieces)
+                chunks.Add(new RagChunk(chunks.Count, piece,
+                    await ollama.EmbedAsync(piece, isQuery: false, cancellation.Token)));
 
-        await store.InitializeAsync(cancellation.Token);
-        await store.ReplaceDocumentAsync(sourceId, chunks, cancellation.Token);
-        ConsoleOutput.WriteIngested(Console.Out, chunks.Count, sourceId);
+            if (!storeInitialized)
+            {
+                await store.InitializeAsync(cancellation.Token);
+                storeInitialized = true;
+            }
+            await store.ReplaceDocumentAsync(sourceId, chunks, cancellation.Token);
+            ConsoleOutput.WriteIngested(Console.Out, chunks.Count, sourceId);
+        }
     }
     else
     {
