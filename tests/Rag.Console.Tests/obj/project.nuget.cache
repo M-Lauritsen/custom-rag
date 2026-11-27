@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "dgSpecHash": "nEgdoX0HfY4=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\i3028\\source\\repo\\custom-rag\\tests\\Rag.Console.Tests\\Rag.Console.Tests.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\i3028\\.nuget\\packages\\microsoft.extensions.dependencyinjection.abstractions\\10.0.0\\microsoft.extensions.dependencyinjection.abstractions.10.0.0.nupkg.sha512",
+    "C:\\Users\\i3028\\.nuget\\packages\\microsoft.extensions.logging.abstractions\\10.0.0\\microsoft.extensions.logging.abstractions.10.0.0.nupkg.sha512",
+    "C:\\Users\\i3028\\.nuget\\packages\\npgsql\\10.0.4\\npgsql.10.0.4.nupkg.sha512"
+  ],
+  "logs": []
+}
